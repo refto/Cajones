@@ -101,14 +101,15 @@ let scope = 0; // 0 is all games, otherwise a league number
 function overview() {
   if (scope > L.length) scope = 0;
   const l = L[scope - 1], all = ranked('avg'), rows = l ? l.table.filter(s => s.in) : all.filter(s => regular(s.n)), out = l ? l.table.filter(s => !s.in) : all.filter(s => !regular(s.n)), w = rows[0];
-  $('scope').innerHTML = [[0, 'All games'], ...[...L].reverse().map(x => [x.no, `League ${x.no}${x.done ? '' : ', now'}`])].map(([n, t]) => `<button data-s="${n}" aria-pressed="${n === scope}">${t}</button>`).join('');
+  const pickBtn = (n, t, label) => `<button data-s="${n}" aria-pressed="${n === scope}"${label ? ` aria-label="${label}"` : ''}>${t}</button>`;
+  $('scope').innerHTML = pickBtn(0, 'All games') + '<span>Or pick a league</span><div>' + L.map(x => pickBtn(x.no, x.done ? x.no : `${x.no}<small>now</small>`, `League ${x.no}${x.done ? '' : ', being played now'}`)).join('') + '</div>';
   $('nowh').textContent = !l ? `${w.n} is the best overall` : l.done ? `${list(l.top)} won league ${l.no}` : `${list(l.top)} ${l.top.length > 1 ? 'are' : 'is'} winning league ${l.no}`;
   $('nowp').textContent = `${w.n} scores ${w.avg.toFixed(2)} points a game on average and has won ${w.wins} of ${plural(w.games, 'game')}. ` + (!l ? `Counting all ${G.length} games.` : l.done ? '' : l.games.length < ROUNDS ? `${plural(ROUNDS - l.games.length, 'round')} to go.` : '');
   $('now').innerHTML = `<li class="cap" aria-hidden="true"><span>Player</span><span>Average points</span></li>` + rankRows(rows, null, s => `Won ${s.wins} of ${s.games} (${Math.round(s.rate * 100)}%)`);
   $('nown').textContent = 'Ranked by average points.' + (out.length ? ` Not ranked: ${list(out.map(s => s.n))}, who played too few games${l ? ' in this league' : ''}.` : '');
   $('nowmore').hidden = !l; $('nowmore').onclick = () => go('league-' + scope); $('alltime').hidden = !!l;
 }
-$('scope').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('scope').scrollLeft; scope = +b.dataset.s; overview(); $('scope').scrollLeft = x; $('scope').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); if (!scope) draw(); };
+$('scope').onclick = e => { const b = e.target.closest('button'); if (!b) return; scope = +b.dataset.s; overview(); $('scope').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); if (!scope) draw(); };
 
 /* Leagues */
 function leagues() {
@@ -200,7 +201,7 @@ function leaguePage(no) {
       `<tr class="${s.in ? '' : 'few'}"><td><button data-go="player-${esc(s.n)}">${face(s.n)}${esc(s.n)}</button></td><td><b>${s.avg.toFixed(2)}</b></td><td>${s.wins}</td><td>${s.games}</td><td>${num(s.best)}</td></tr>`).join('')}</tbody></table></div>
     ${on.length < l.table.length ? `<p class="note">${esc(list(l.table.filter(s => !s.in).map(s => s.n)))} played fewer than half the rounds, so can't win it.</p>` : ''}
     ${l.games.length > 6 ? `<h3>How the averages changed</h3><p class="lede">Each player's average after every round.</p><svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running average points for each player across the league">${Array.from({ length: hi - lo + 1 }, (_, i) => `<path d="M26 ${Y(lo + i)}H${W - 64}" stroke="#14323d24"/><text class="ax" x="18" y="${Y(lo + i) + 5}" text-anchor="end">${lo + i}</text>`).join('')}
-      ${run.map(r => { const d = r.y.map((v, i) => i < from || v == null ? '' : `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).filter(Boolean).join('L'); return `<path d="M${d}" fill="none" stroke="#14323d" stroke-width="5" stroke-linejoin="round"/><path d="M${d}" fill="none" stroke="${db.color(r.n)}" stroke-width="3" stroke-linejoin="round"/>`; }).join('')}
+      ${run.map(r => { const d = r.y.map((v, i) => i < from || v == null ? '' : `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).filter(Boolean).join('L'); return `<path d="M${d}" fill="none" stroke="#14323d" stroke-width="2.4" stroke-linejoin="round"/><path d="M${d}" fill="none" stroke="${db.color(r.n)}" stroke-width="1.4" stroke-linejoin="round"/>`; }).join('')}
       ${tags.map(t => `<text x="${W - 58}" y="${t.y + 5}">${esc(t.n)}</text>`).join('')}<text class="ax" x="${X(from)}" y="${H - 4}">Round ${from + 1}</text><text class="ax" x="${W - 64}" y="${H - 4}" text-anchor="end">Round ${l.games.length}</text></svg>` : ''}
     <h3>Highest score</h3><p class="lede">${num(high)} points, ${hs.length > 3 ? `reached ${hs.length} times` : 'by ' + esc(list(hs.map(g => `${g.winners[0]} in game ${g.no}`)))}.</p>
     <h3>Every round</h3><ol class="ledger">${gameRows([...l.games].reverse())}</ol>
@@ -229,15 +230,15 @@ function draw() {
   cx.lineJoin = cx.lineCap = 'round';
   [...who].reverse().forEach(n => {
     const dim = !top.includes(n); cx.strokeStyle = db.color(n);
-    cx.globalAlpha = .3; cx.lineWidth = dim ? 1.5 : 2; if (i < N) path(n, i, G.length - 1);
-    cx.globalAlpha = dim ? .35 : 1; cx.lineWidth = dim ? 1.5 : 3.5; path(n, 0, i);
+    cx.globalAlpha = .3; cx.lineWidth = dim ? 1 : 1.25; if (i < N) path(n, i, G.length - 1);
+    cx.globalAlpha = dim ? .35 : 1; cx.lineWidth = dim ? 1 : 1.75; path(n, 0, i);
   });
   cx.globalAlpha = 1; cx.strokeStyle = '#ffffff90'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x(i), T); cx.lineTo(x(i), H - B); cx.stroke();
   const tags = top.map(n => ({ n, y: y(cum[n][i]) })).sort((a, b) => a.y - b.y), ty = tags.map(t => t.y);
   for (let k = 1; k < ty.length; k++) ty[k] = Math.max(ty[k], ty[k - 1] + 18);
   for (let k = ty.length - 1, lim = H - B - 6; k >= 0; k--) { ty[k] = Math.min(ty[k], lim); lim = ty[k] - 18; }
   tags.forEach((t, k) => {
-    cx.fillStyle = db.color(t.n); cx.strokeStyle = '#0b4560'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x(i), t.y, 6, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = db.color(t.n); cx.strokeStyle = '#0b4560'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x(i), t.y, 4.5, 0, 7); cx.fill(); cx.stroke();
     cx.textAlign = 'left'; cx.font = '500 14px Rubik'; cx.lineWidth = 4; cx.strokeText(t.n, x(i) + 11, ty[k]); cx.fillStyle = '#fff'; cx.fillText(t.n, x(i) + 11, ty[k]);
   });
   const lead = Math.max(...who.map(n => cum[n][i])), ls = who.filter(n => cum[n][i] === lead), txt = `After game ${G[i].no}: ${top.map(n => [n, cum[n][i]]).sort((a, b) => b[1] - a[1]).map(([n, w]) => `${n} ${w}`).join(', ')}.`;

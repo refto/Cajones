@@ -1,3 +1,5 @@
+/** @OnlyCurrentDoc */ // Google only lets this script touch this one spreadsheet.
+
 // Lets the Catan site add games to this spreadsheet.
 // In the sheet: Extensions > Apps Script, paste this in, then
 // Deploy > New deployment > Web app, run as "Me", access "Anyone".
