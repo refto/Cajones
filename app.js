@@ -1,5 +1,6 @@
 import * as db from './data.js';
-import { makeIsland } from './island.js';
+import { makeIsland } from './island.js?v=4';
+import * as X from './stats.js?v=4';
 
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -62,7 +63,7 @@ $('newer').onclick = () => { at++; hero(); };
 $('which').onclick = () => go('league-' + (at + 1));
 
 /* Getting around. Each page has its own address, so the phone's back button works. */
-const SECTIONS = ['players', 'leagues', 'duel', 'records', 'games'];
+const SECTIONS = ['players', 'leagues', 'duel', 'records', 'fun', 'games'];
 const go = h => { if (h) location.hash = h; else { try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = 'home'; } route(); } };
 let under = false;
 function route() {
@@ -80,7 +81,7 @@ function route() {
 let tabbed = '';
 function tab(id) {
   for (const x of $('stats').querySelectorAll('section')) x.classList.toggle('on', x.id === id);
-  for (const l of $('tabs').children) { const on = l.hash === (id === 'overview' ? '#stats' : '#' + id); on ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'); if (on && tabbed !== id) $('tabs').scrollTo({ left: l.offsetLeft - $('tabs').offsetLeft - 12, behavior: calm ? 'auto' : 'smooth' }); }
+  for (const l of $('tabs').querySelectorAll('a')) l.hash === (id === 'overview' ? '#stats' : '#' + id) ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current');
   if (tabbed !== id) $('stats').scrollTop = 0; tabbed = id;
   if (id === 'overview') draw();
 }
@@ -98,18 +99,23 @@ const rankRows = (rows, sub, line) => rows.map((s, i) => `<li><button data-go="p
 
 /* Who's best: every game together, or one league at a time */
 let scope = 0; // 0 is all games, otherwise a league number
-function overview() {
+function pickers() {
   if (scope > L.length) scope = 0;
+  const btn = (n, t, label) => `<button data-s="${n}" aria-pressed="${n === scope}"${label ? ` aria-label="${label}"` : ''}>${t}</button>`;
+  const html = btn(0, 'All games') + '<span>Or pick a league</span><div>' + L.map(x => btn(x.no, x.done ? x.no : `${x.no}<small>now</small>`, `League ${x.no}${x.done ? '' : ', being played now'}`)).join('') + '</div>';
+  for (const e of document.querySelectorAll('.scope')) e.innerHTML = html;
+}
+const scoped = () => ({ l: L[scope - 1], G: L[scope - 1]?.games || G, min: scope ? L[scope - 1].games.length / 2 : REGULAR });
+function overview() {
   const l = L[scope - 1], all = ranked('avg'), rows = l ? l.table.filter(s => s.in) : all.filter(s => regular(s.n)), out = l ? l.table.filter(s => !s.in) : all.filter(s => !regular(s.n)), w = rows[0];
-  const pickBtn = (n, t, label) => `<button data-s="${n}" aria-pressed="${n === scope}"${label ? ` aria-label="${label}"` : ''}>${t}</button>`;
-  $('scope').innerHTML = pickBtn(0, 'All games') + '<span>Or pick a league</span><div>' + L.map(x => pickBtn(x.no, x.done ? x.no : `${x.no}<small>now</small>`, `League ${x.no}${x.done ? '' : ', being played now'}`)).join('') + '</div>';
   $('nowh').textContent = !l ? `${w.n} is the best overall` : l.done ? `${list(l.top)} won league ${l.no}` : `${list(l.top)} ${l.top.length > 1 ? 'are' : 'is'} winning league ${l.no}`;
   $('nowp').textContent = `${w.n} scores ${w.avg.toFixed(2)} points a game on average and has won ${w.wins} of ${plural(w.games, 'game')}. ` + (!l ? `Counting all ${G.length} games.` : l.done ? '' : l.games.length < ROUNDS ? `${plural(ROUNDS - l.games.length, 'round')} to go.` : '');
   $('now').innerHTML = `<li class="cap" aria-hidden="true"><span>Player</span><span>Average points</span></li>` + rankRows(rows, null, s => `Won ${s.wins} of ${s.games} (${Math.round(s.rate * 100)}%)`);
   $('nown').textContent = 'Ranked by average points.' + (out.length ? ` Not ranked: ${list(out.map(s => s.n))}, who played too few games${l ? ' in this league' : ''}.` : '');
   $('nowmore').hidden = !l; $('nowmore').onclick = () => go('league-' + scope); $('alltime').hidden = !!l;
 }
-$('scope').onclick = e => { const b = e.target.closest('button'); if (!b) return; scope = +b.dataset.s; overview(); $('scope').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); if (!scope) draw(); };
+$('stats').addEventListener('click', e => { const b = e.target.closest('.scope button'); if (!b) return; const box = b.closest('.scope'); scope = +b.dataset.s; only = ''; everything(); box.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); if (!scope) draw(); });
+const everything = () => { pickers(); overview(); records(); funStats(); };
 
 /* Leagues */
 function leagues() {
@@ -151,7 +157,7 @@ function board() {
 $('ptable').tHead.onclick = e => { const b = e.target.closest('button'); if (b) { sortBy = b.dataset.k; board(); } };
 
 /* One player */
-const cols = (a, max, h = 130) => `<div class="cols">${a.map((c, i) => `<span class="${c.faint ? 'faint' : ''}">${c.v ? c.t : ''}<i style="--i:${i};height:${c.v ? Math.max(4, c.v / max * h) : 0}px;${c.v ? '' : 'border-width:0 0 2px'}"></i>${c.l}</span>`).join('')}</div>`;
+const cols = (a, max, h = 130) => `<div class="cols">${a.map((c, i) => `<span class="${c.faint ? 'faint' : ''}">${c.v ? c.t : ''}<i style="--i:${i};height:${c.v ? Math.max(4, c.v / max * h) : 0}px;${c.v ? '' : 'border-width:0 0 2px'}${c.c ? `;background:${c.c}` : ''}"></i>${c.l}</span>`).join('')}</div>`;
 const gameRows = gs => gs.map(g => `<li><span class="no">${g.no}</span><span class="ps">${Object.entries(g.scores).sort((a, b) => b[1] - a[1]).map(([n, v]) =>
   `<span class="${v === g.max ? 'won' : ''}"><i style="background:${db.color(n)}"></i>${esc(n)} ${num(v)}</span>`).join('')}</span>${g.waiting ? '<em>Not in the sheet yet</em>' : ''}</li>`).join('');
 const topBar = `<nav class="bar"><button class="mid" id="up">Back</button></nav>`;
@@ -172,14 +178,22 @@ function playerPage(n) {
   const by = L.map(l => { const x = l.table.find(t => t.n === n); return { v: x?.avg || 0, t: x?.avg.toFixed(1), l: l.no, faint: x && !x.in }; });
   const pl = Math.max(4, ...Object.keys(place).map(Number)), best = L.filter(l => l.table.some(t => t.n === n && t.in)).map(l => ({ no: l.no, a: l.table.find(t => t.n === n).avg })).sort((a, b) => b.a - a.a)[0];
   const lo = hist.findIndex(Boolean), hi = hist.findLastIndex(Boolean), rivals = Object.values(vs).sort((a, b) => (b.a + b.b + b.t) - (a.a + a.b + a.t));
+  const mineR = held.filter(x => x.who.includes(n) && x.who.length < 4), facts = [], pp = X.people(G)[n], fo = X.fun(G, 1).form.find(x => x.n === n), rv = rivals.filter(r => r.a + r.b >= 15).map(r => ({ ...r, p: r.a / (r.a + r.b) })).sort((a, b) => b.p - a.p);
+  if (mine.length >= 10) facts.push(`Averaging ${fo.avg.toFixed(1)} over the last ten games, with ${plural(fo.wins, 'win')}.`);
+  if (rv.length > 1) facts.push(`Easiest rival: ${rv[0].o}. Finishes ahead ${Math.round(rv[0].p * 100)}% of the time.`, `Toughest rival: ${rv.at(-1).o}. Finishes ahead only ${Math.round(rv.at(-1).p * 100)}% of the time.`);
+  if (regular(n)) { const d = Math.round(pp.wins - pp.luck); facts.push(d ? `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} wins than an equal chance at every table would give.` : 'Wins exactly as often as an equal chance would give.'); }
+  if (pp.close) facts.push(`${plural(pp.close, 'win')} by a single point.`);
+  if (pp.last) facts.push(`Finished last ${plural(pp.last, 'time')}.`);
   openDetail(db.color(n), `<header><div class="in"><h2>${esc(n)}</h2>${db.photo(n) ? face(n) : piece(n, s.wins > 0)}
     <p>${s.titles ? `${plural(s.titles, 'league title')}. ` : ''}${best ? `Best league was ${best.no}, averaging ${best.a.toFixed(2)}.` : `Dropped in for ${plural(s.games, 'game')}.`}</p></div></header>
     <div class="body"><div class="in">
     <div class="four"><div><b>${s.wins}</b>${s.wins === 1 ? 'win' : 'wins'}</div><div><b>${s.avg.toFixed(2)}</b>average points</div><div><b>${Math.round(s.rate * 100)}%</b>of games won</div><div><b>${s.games}</b>${s.games === 1 ? 'game' : 'games'}</div></div>
+    ${mineR.length ? `<h3>Records ${esc(n)} holds</h3><ul class="recs">${mineR.map(recCard).join('')}</ul>` : ''}
+    ${facts.length ? `<h3>Good to know</h3><ul class="know">${facts.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     <h3>Average points in each league</h3><p class="lede">Leagues 1 to ${L.length}. Taller is better.</p>${cols(by, 13)}${by.some(b => b.faint) ? '<p class="note">Striped means they played too few rounds to be in the running.</p>' : ''}
     <h3>How often they come 1st, 2nd, 3rd</h3><p class="lede">Number of games.</p>${cols(Array.from({ length: pl }, (_, i) => ({ v: place[i + 1] || 0, t: place[i + 1], l: ordinal(i + 1) })), Math.max(...Object.values(place)))}
     <h3>Points they finish on</h3><p class="lede">Number of games ending on each score.</p>${cols(hist.slice(lo, hi + 1).map((v, i) => ({ v, t: v, l: lo + i })), Math.max(...hist))}
-    <h3>Streaks</h3><p class="lede">Longest winning run: ${plural(road, 'game')}. Longest wait for a win: ${plural(wait, 'game')}. ${hist[11] ? `One point short of 12: ${plural(hist[11], 'time')}.` : ''}</p>
+    <h3>Streaks</h3><p class="lede">Longest winning run: ${plural(road, 'game')}. Longest wait for a win: ${plural(wait, 'game')}. ${pp.eleven ? `Stuck on 11 while somebody else won: ${plural(pp.eleven, 'time')}.` : ''}</p>
     <h3>Against each player</h3><p class="lede">Games where ${esc(n)} finished ahead, then games where they did.</p><div class="rows">${rivals.map((r, i) => `<button data-go="player-${esc(r.o)}"><span class="who1">${face(r.o)}${esc(r.o)}</span><span class="split" aria-hidden="true"><span style="flex:${r.a || .001};background:${db.color(n)}"></span><span style="flex:${r.b || .001};background:${db.color(r.o)}"></span></span><span class="n">${r.a} to ${r.b}</span></button>`).join('')}</div>
     <h3>Latest games</h3><ol class="ledger">${gameRows(mine.slice(-10).reverse())}</ol>
     </div></div>`);
@@ -276,32 +290,43 @@ function duel() {
 for (const id of ['pa', 'pb']) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; id === 'pa' ? A = b.dataset.n : B = b.dataset.n; duel(); $(id).querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
 
 /* Records */
+let only = '', held = [];
+const crowd = who => `<span class="crowd">${who.slice(0, 3).map(face).join('')}</span>`;
+const recCard = x => `<li>${crowd(x.who)}<div><span class="rt">${esc(x.title)}</span><b>${esc(x.value)}</b><span class="rw">${esc(x.who.length > 4 ? `${x.who.length} players share it` : X.list(x.who))}</span><p>${esc(x.text)}</p>${x.next ? `<p class="nx">Next: ${esc(x.next)}</p>` : ''}</div></li>`;
 function records() {
-  let road = { k: 0 }, dry = { k: 0 }, high = { v: -1 }, army = { v: -1 }, run = {}, none = {}; const near = {}, tables = {};
-  G.forEach(g => {
-    const o = Object.entries(g.scores).sort((a, b) => b[1] - a[1]), gap = o[0][1] - (o[1]?.[1] ?? o[0][1]);
-    if (g.max > high.v) high = { v: g.max, a: [] }; if (g.max === high.v) high.a.push(`${g.winners[0]} in game ${g.no}`);
-    if (gap > army.v) army = { v: gap, a: [] }; if (gap === army.v) army.a.push(`${g.winners[0]} in game ${g.no}`);
-    const k = Object.keys(g.scores).sort().join('|'); tables[k] = (tables[k] || 0) + 1;
-    for (const n in g.scores) {
-      const w = g.winners.includes(n); if (g.scores[n] === 11 && g.max >= 12) near[n] = (near[n] || 0) + 1;
-      run[n] = w ? { k: (run[n]?.k || 0) + 1, f: run[n]?.k ? run[n].f : g.no } : { k: 0 }; none[n] = w ? { k: 0 } : { k: (none[n]?.k || 0) + 1, f: none[n]?.k ? none[n].f : g.no };
-      if (run[n].k > road.k) road = { n, ...run[n], t: g.no }; if (none[n].k > dry.k) dry = { n, ...none[n], t: g.no };
-    }
-  });
-  const heart = Object.entries(near).sort((a, b) => b[1] - a[1])[0] || ['Nobody', 0], [tb, tn] = Object.entries(tables).sort((a, b) => b[1] - a[1])[0];
-  const bl = L.flatMap(l => l.table.filter(s => s.in && (l.done || l.games.length >= 25)).map(s => ({ n: s.n, a: s.avg, no: l.no }))).sort((a, b) => b.a - a.a)[0];
-  const few = a => a.length > 3 ? `${a.slice(-3).reverse().join(', ')} and ${a.length - 3} more` : list(a);
-  $('recs').innerHTML = [
-    ['Longest road', `${road.n}, ${road.k} wins in a row`, `Every game they played from ${road.f} to ${road.t}.`],
-    ['Largest army', `Won by ${num(army.v)} points`, few(army.a) + '.'],
-    ...(bl ? [['Best league', `${bl.n}, ${bl.a.toFixed(2)}`, `Average points in league ${bl.no}.`]] : []),
-    ['Highest score', `${num(high.v)} points`, few(high.a) + '.'],
-    ['Stuck on 11', `${heart[0]}, ${plural(heart[1], 'time')}`, 'One point short of 12 when somebody else won.'],
-    ['Longest wait for a win', `${dry.n}, ${dry.k} games`, `From game ${dry.f} to game ${dry.t}.`],
-    ['The usual table', list(tb.split('|')), `This exact group has played ${plural(tn, 'game')}.`]
-  ].map(r => `<div><dt>${esc(r[0])}</dt><dd><b>${esc(r[1])}</b>${esc(r[2])}</dd></div>`).join('');
+  held = X.records(G, L, REGULAR, true);
+  const c = scoped(), all = scope ? X.records(c.G, L, c.min, false) : held, t = {};
+  all.forEach(x => x.who.forEach(n => t[n] = (t[n] || 0) + 1));
+  if (!t[only]) only = '';
+  $('rech').textContent = scope ? `League ${scope} records` : 'All-time records';
+  $('holders').innerHTML = Object.entries(t).sort((a, b) => b[1] - a[1]).map(([n, k]) => `<button data-n="${esc(n)}" aria-pressed="${n === only}">${face(n)}<b>${k}</b><span>${esc(n)}</span></button>`).join('');
+  const show = all.filter(x => !only || x.who.includes(only));
+  $('recs').innerHTML = [...new Set(show.map(x => x.group))].map(g => `<h3>${esc(g)}</h3><ul class="recs">${show.filter(x => x.group === g).map(recCard).join('')}</ul>`).join('');
 }
+$('holders').onclick = e => { const b = e.target.closest('button'); if (!b) return; only = only === b.dataset.n ? '' : b.dataset.n; records(); [...$('holders').children].find(x => x.dataset.n === b.dataset.n)?.focus({ preventScroll: true }); };
+
+/* Fun stats */
+const pct = v => Math.round(v * 100) + '%';
+function funStats() {
+  const c = scoped(), f = X.fun(c.G, c.min), D = Math.max(1, ...f.luck.map(x => Math.abs(x.d))), W = Object.keys(f.win).map(Number), lo = Math.min(...W), hi = Math.max(...W), who = n => `<span class="who1">${face(n)}${esc(n)}</span>`, open = n => `data-go="player-${esc(n)}"`;
+  const hot = f.form[0], mood = d => Math.abs(d) < .25 ? 'about their usual' : `${Math.abs(d).toFixed(1)} ${d > 0 ? 'better' : 'worse'} than usual`;
+  $('funs').innerHTML = `<h2>${scope ? `League ${scope}: who's hot` : "Who's hot right now"}</h2>
+    <p class="lede">Average points over each player's last ten games${scope ? ' in this league' : ''}. The boxes show where they finished, newest on the right.</p>
+    <ul class="form">${f.form.map(x => `<li><button ${open(x.n)}>${who(x.n)}<b>${x.avg.toFixed(1)}</b><span class="mood ${x.diff >= .25 ? 'up' : x.diff <= -.25 ? 'dn' : ''}">${mood(x.diff)}</span><span class="pl" role="img" aria-label="Finishing places: ${x.res.join(', ')}">${x.res.map(p => `<i class="p${Math.min(p, 3)}">${p}</i>`).join('')}</span></button></li>`).join('')}</ul>
+    <h3>Skill or luck?</h3>
+    <p class="lede">If everyone at the table had an equal chance, how many games would each player have won? This is how far above or below that they are.</p>
+    <ul class="luck">${f.luck.map(x => { const d = Math.round(x.d); return `<li><button ${open(x.n)}>${who(x.n)}<span class="mid0" aria-hidden="true"><i style="${x.d < 0 ? 'right' : 'left'}:50%;width:${Math.abs(x.d) / D * 50}%;background:${db.color(x.n)}"></i></span><b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b></button></li>`; }).join('')}</ul>
+    ${f.away > 2 && f.awayTop.length ? `<h3>When ${esc(f.boss)} isn't playing</h3><p class="lede">${esc(f.boss)} has the most wins${scope ? ' in this league' : ''}. In the ${f.away} games without ${esc(f.boss)}, these are the winners.</p>
+      ${cols(f.awayTop.map(x => ({ v: x.wins, t: x.wins, l: esc(x.n), c: db.color(x.n) })), Math.max(...f.awayTop.map(x => x.wins)), 90)}` : ''}
+    ${f.sizes.length ? `<h3>Small table or big table?</h3><p class="lede">Who wins most often, by how many are playing.</p>
+      <div class="sizes">${f.sizes.map(z => `<div><h4>${z.k} players <small>${plural(z.games, 'game')}</small></h4>${z.top.map(t => `<button ${open(t.n)}>${who(t.n)}<b>${pct(t.rate)}</b></button>`).join('')}</div>`).join('')}</div>` : ''}
+    <h3>First, second or last</h3><p class="lede">How often each player ends up there.</p>
+    <table class="tbl"><thead><tr><th>Player</th><th>First</th><th>Second</th><th>Last</th></tr></thead><tbody>${f.podium.map(x => `<tr ${open(x.n)}><td><button>${face(x.n)}${esc(x.n)}</button></td><td class="hi">${pct(x.one)}</td><td>${pct(x.two)}</td><td>${pct(x.last)}</td></tr>`).join('')}</tbody></table>
+    <h3>What it takes to win</h3><p class="lede">The winner's score, and how many games ended on it.</p>
+    ${cols(Array.from({ length: hi - lo + 1 }, (_, i) => ({ v: f.win[lo + i] || 0, t: f.win[lo + i], l: lo + i, c: '#f3bd33' })), Math.max(...Object.values(f.win)), 120)}`;
+}
+
+/* Every game */
 let shown = 20;
 function ledger() { $('ledger').innerHTML = gameRows(G.slice(-shown).reverse()); $('more').hidden = shown >= G.length; }
 $('more').onclick = () => { shown += 40; ledger(); };
@@ -435,7 +460,7 @@ function render() {
   const sig = JSON.stringify(G.map(g => [g.scores, g.waiting]));
   if (sig !== seen) {
     seen = sig; const f = fresh; fresh = null; $('board').textContent = '';
-    hero(f); overview(); leagues(); raceData(); draw(); board(); duel(); records(); ledger();
+    hero(f); leagues(); raceData(); draw(); board(); duel(); everything(); ledger();
     if ($('detail').classList.contains('open')) route();
   }
   status1(); if (!champ.hidden) fillChamp();

@@ -241,3 +241,54 @@ td b{font:700 17px/1 Rubik,system-ui,sans-serif}
 .rows .who1{min-width:96px}
 .jump{position:relative}
 @media(max-width:360px){.tbl td,.tbl th{padding-left:2px;padding-right:2px}.tbl td{font-size:15px}.tbl .av,.tbl td svg{width:30px;height:30px}td button{gap:5px}}
+
+/* Every page is always in view: a row on a computer, two rows on a phone */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-right:var(--r)}
+.tabs .mid,.tabs a{display:grid;place-items:center;min-height:44px;padding:0 2px;font-size:15px;border-radius:10px;text-align:center}
+.tabs a{color:#fff;text-decoration:none;font-weight:500}
+.tabs a[aria-current]{background:#fff;color:var(--ink);font-weight:700}
+@media(min-width:760px){.tabs{display:flex;gap:6px}.tabs .mid,.tabs a{padding:0 16px;font-size:16px}}
+
+.holders{display:flex;flex-wrap:wrap;gap:8px 4px;margin:0 0 8px}
+.holders button{display:grid;justify-items:center;width:66px;padding:8px 0 6px;border-radius:14px;position:relative;font-size:14px}
+.holders .av,.holders svg{width:48px;height:48px}
+.holders b{position:absolute;top:2px;right:2px;min-width:25px;height:25px;border-radius:13px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:14px;border:2px solid var(--page)}
+.holders [aria-pressed=true]{background:var(--wheat);font-weight:700}
+.recs{display:grid}
+.recs li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--rule);align-items:start}
+.recs .rt{color:#4a616b;font-size:15px}
+.recs b{display:block;font-size:25px;line-height:1.15;letter-spacing:-.02em}
+.recs .rw{font-weight:700}
+.recs p{margin:4px 0 0;font-size:15px;line-height:1.4}
+.recs .nx{color:#4a616b}
+.crowd{display:flex;padding-top:3px}
+.crowd>*{width:60px;height:60px;flex:none}
+.crowd>:nth-child(2){width:38px;height:38px;margin-left:-32px;margin-top:32px}.crowd>:nth-child(2):not(:last-child),.crowd>:nth-child(3){width:34px;height:34px}
+.crowd>:nth-child(3){margin-left:-34px;margin-top:-4px}
+.crowd:has(>:nth-child(2))>:first-child{width:46px;height:46px}
+@media(min-width:760px){.recs{grid-template-columns:1fr 1fr;column-gap:40px}}
+
+#fun h2{margin-top:4px}
+.form button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+.form b{font-size:22px;font-variant-numeric:tabular-nums}
+#funs .who1{display:flex;gap:10px;align-items:center;font-weight:700}
+#funs .who1 .av,#funs .who1 svg{width:38px;height:38px;border-width:3px;flex:none}
+.mood{grid-column:1/3;font-size:14px;color:#4a616b}
+.mood.up{color:#1a7038;font-weight:500}.mood.dn{color:#a5200f;font-weight:500}
+.pl{grid-column:1/3;display:flex;gap:3px}
+.pl i{flex:1;max-width:36px;height:28px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:14px;background:#14323d12;font-variant-numeric:tabular-nums}
+.pl .p1{background:var(--wheat);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.pl .p2{background:#14323d30}
+.luck button{width:100%;display:grid;grid-template-columns:112px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:52px}
+.luck b{text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+.mid0{position:relative;height:20px;background:linear-gradient(var(--ink),var(--ink)) 50%/2px 100% no-repeat}
+.mid0 i{position:absolute;top:2px;bottom:2px;border:1.5px solid var(--ink);border-radius:4px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px 28px;margin-top:10px}
+.sizes h4{margin:0 0 4px;font-size:17px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.sizes small{font-weight:400;font-size:14px;color:#4a616b;margin-left:4px}
+.sizes button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:50px}
+#stats.open .cols i{animation:none}
+#detail .recs{border-bottom:1px solid var(--rule)}
+.know{margin:10px 0 0}.know li{padding:11px 0;border-top:1px solid var(--rule)}
+#stats section{scroll-margin-top:240px}
+@media(max-width:360px){.tabs .mid,.tabs a{font-size:13px}}

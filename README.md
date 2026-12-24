@@ -30,6 +30,7 @@ Anyone who has the site can then add a game. The script only adds rows, adds a c
 - `faces/`: player photos
 - `board.js`: the extended board's layout and building rules
 - `island.js`: draws the board
+- `stats.js`: works out every record and fun stat
 - `app.js`: the questions, leagues, players, race, head to head and records
 - `snapshot.js`: a copy of the scores for when the sheet can't be reached
 

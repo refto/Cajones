@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Refty, Nabee, Izu, Umar, Asim and Hud standing behind the Cajones board">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 1l13 7.500v15L16 31 3 23.500v-15z' fill='%23f3bd33' stroke='%2314323d' stroke-width='2'/><path d='M9 23V14l7-6 7 6v9z' fill='%23e5342a' stroke='%2314323d' stroke-width='2'/></svg>">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="sea" aria-label="The extended board. Each player's settlements and cities add up to their average points in this league."></canvas>
@@ -41,10 +41,10 @@
 </header>
 
 <main id="stats" class="page" aria-label="Statistics" inert>
-  <nav class="bar"><button class="mid" data-go="">Board</button><div class="jump" id="tabs"><a href="#stats">Who's best</a><a href="#players">Players</a><a href="#leagues">Leagues</a><a href="#duel">Head to head</a><a href="#records">Records</a><a href="#games">Games</a></div></nav>
+  <nav class="bar tabs" id="tabs"><button class="mid" data-go="">Board</button><a href="#stats">Best</a><a href="#records">Records</a><a href="#fun">Fun stats</a><a href="#players">Players</a><a href="#leagues">Leagues</a><a href="#duel">Versus</a><a href="#games">Games</a></nav>
 
   <section id="overview"><div class="in">
-    <div class="scope" id="scope" role="group" aria-label="Show stats for"></div>
+    <div class="scope" role="group" aria-label="Show stats for"></div>
     <h2 id="nowh" aria-live="polite"></h2>
     <p class="lede" id="nowp"></p>
     <ol class="rank" id="now"></ol>
@@ -84,7 +84,18 @@
     <p class="lede" id="dueltext"></p>
   </div></section>
 
-  <section id="records"><div class="in"><h2>Records</h2><dl id="recs"></dl></div></section>
+  <section id="records"><div class="in">
+    <div class="scope" role="group" aria-label="Show records for"></div>
+    <h2 id="rech"></h2>
+    <p class="lede">Records held by each player. Tap a face to see just theirs.</p>
+    <div class="holders" id="holders"></div>
+    <div id="recs"></div>
+  </div></section>
+
+  <section id="fun"><div class="in">
+    <div class="scope" role="group" aria-label="Show fun stats for"></div>
+    <div id="funs"></div>
+  </div></section>
 
   <section id="games"><div class="in">
     <h2>Every game</h2>
@@ -111,6 +122,6 @@
   <button class="link" id="cx">See the board</button>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
