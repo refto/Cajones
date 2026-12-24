@@ -62,7 +62,7 @@ $('newer').onclick = () => { at++; hero(); };
 $('which').onclick = () => go('league-' + (at + 1));
 
 /* Getting around. Each page has its own address, so the phone's back button works. */
-const SECTIONS = ['leagues', 'players', 'race', 'duel', 'records', 'games'];
+const SECTIONS = ['players', 'leagues', 'duel', 'records', 'games'];
 const go = h => { if (h) location.hash = h; else { try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = 'home'; } route(); } };
 let under = false;
 function route() {
@@ -75,8 +75,14 @@ function route() {
   island?.run(!stats && !detail);
   if (stats || detail) { if (step) shut(); }
   if (detail) { detail(); $('detail').scrollTop = 0; $('detail').querySelector('h2').focus({ preventScroll: true }); }
-  else if (sec) $(h).scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
-  else if (h === 'stats') { board(); draw(); }
+  else if (stats) tab(sec ? h : 'overview');
+}
+let tabbed = '';
+function tab(id) {
+  for (const x of $('stats').querySelectorAll('section')) x.classList.toggle('on', x.id === id);
+  for (const l of $('tabs').children) { const on = l.hash === (id === 'overview' ? '#stats' : '#' + id); on ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'); if (on && tabbed !== id) $('tabs').scrollTo({ left: l.offsetLeft - $('tabs').offsetLeft - 12, behavior: calm ? 'auto' : 'smooth' }); }
+  if (tabbed !== id) $('stats').scrollTop = 0; tabbed = id;
+  if (id === 'overview') draw();
 }
 function show(el, on) { el.classList.toggle('open', on); el.inert = !on; }
 addEventListener('hashchange', route);
@@ -84,18 +90,35 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-go]'
 $('stat').onclick = () => flood($('stat'));
 function flood(from) {
   const b = from.getBoundingClientRect(), s = $('stats').style; s.setProperty('--x', b.left + b.width / 2 + 'px'); s.setProperty('--y', b.top + b.height / 2 + 'px');
-  $('stats').scrollTop = 0; go('stats');
+  tabbed = ''; go('stats');
 }
+
+/* Ranked rows. Bars run from 0 to 12 points, so their lengths can be compared fairly. */
+const rankRows = (rows, sub, line) => rows.map((s, i) => `<li><button data-go="player-${esc(s.n)}"><span class="pos">${i + 1}</span>${face(s.n)}<span class="nm">${esc(s.n)}</span><span class="num">${s.avg.toFixed(2)}${sub ? `<small>${sub(s)}</small>` : ''}</span><span class="track" aria-hidden="true"><i style="width:${Math.min(100, s.avg / 12 * 100)}%;background:${db.color(s.n)}"></i></span>${line ? `<span class="ln">${line(s)}</span>` : ''}</button></li>`).join('');
+
+/* Who's best: every game together, or one league at a time */
+let scope = 0; // 0 is all games, otherwise a league number
+function overview() {
+  if (scope > L.length) scope = 0;
+  const l = L[scope - 1], all = ranked('avg'), rows = l ? l.table.filter(s => s.in) : all.filter(s => regular(s.n)), out = l ? l.table.filter(s => !s.in) : all.filter(s => !regular(s.n)), w = rows[0];
+  $('scope').innerHTML = [[0, 'All games'], ...[...L].reverse().map(x => [x.no, `League ${x.no}${x.done ? '' : ', now'}`])].map(([n, t]) => `<button data-s="${n}" aria-pressed="${n === scope}">${t}</button>`).join('');
+  $('nowh').textContent = !l ? `${w.n} is the best overall` : l.done ? `${list(l.top)} won league ${l.no}` : `${list(l.top)} ${l.top.length > 1 ? 'are' : 'is'} winning league ${l.no}`;
+  $('nowp').textContent = `${w.n} scores ${w.avg.toFixed(2)} points a game on average and has won ${w.wins} of ${plural(w.games, 'game')}. ` + (!l ? `Counting all ${G.length} games.` : l.done ? '' : l.games.length < ROUNDS ? `${plural(ROUNDS - l.games.length, 'round')} to go.` : '');
+  $('now').innerHTML = `<li class="cap" aria-hidden="true"><span>Player</span><span>Average points</span></li>` + rankRows(rows, null, s => `Won ${s.wins} of ${s.games} (${Math.round(s.rate * 100)}%)`);
+  $('nown').textContent = 'Ranked by average points.' + (out.length ? ` Not ranked: ${list(out.map(s => s.n))}, who played too few games${l ? ' in this league' : ''}.` : '');
+  $('nowmore').hidden = !l; $('nowmore').onclick = () => go('league-' + scope); $('alltime').hidden = !!l;
+}
+$('scope').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('scope').scrollLeft; scope = +b.dataset.s; overview(); $('scope').scrollLeft = x; $('scope').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); if (!scope) draw(); };
 
 /* Leagues */
 function leagues() {
   const t = ranked('titles').filter(s => s.titles);
-  $('titles').textContent = t.length ? `Titles so far: ${t.map(s => `${s.n} ${s.titles}`).join(', ')}.` : 'No league has finished yet.';
+  $('titles').innerHTML = t.length ? t.map(s => `<span><b>${esc(s.n)}</b> has won ${s.titles}</span>`).join('') : 'No league has finished yet.';
   $('lglist').innerHTML = [...L].reverse().map(l => {
-    const on = l.table.filter(s => s.in), lo = Math.min(...on.map(s => s.avg)) - 1, hi = on[0].avg;
-    return `<li><button data-go="league-${l.no}"><span class="no">${l.no}</span><span class="nm">${db.photo(l.top[0]) ? face(l.top[0]) : piece(l.top[0], true)}${esc(list(l.top))}</span><span class="val">${on[0].avg.toFixed(2)}</span>
-      <small style="grid-column:2/4">${l.done ? `Games ${l.games[0].no} to ${l.games.at(-1).no}` : `In play, round ${l.games.length} of ${ROUNDS}`}</small>
-      <span class="minis">${on.map(s => `<span>${s.avg.toFixed(1)}<i style="--h:${Math.round((s.avg - lo) / (hi - lo) * 100)};background:${db.color(s.n)}"></i></span>`).join('')}</span></button></li>`;
+    const on = l.table.filter(s => s.in);
+    return `<div class="lg"><h3>League ${l.no}<small>Games ${l.games[0].no} to ${l.games.at(-1).no}</small></h3>
+      <p class="lede">${l.done ? `Won by ${esc(list(l.top))}.` : `Being played now. ${esc(list(l.top))} ${l.top.length > 1 ? 'are' : 'is'} in front after ${plural(l.games.length, 'round')}.`}</p>
+      <ol class="rank">${rankRows(on.slice(0, 3), () => 'average')}</ol><button class="mid" data-go="league-${l.no}">Full table and games</button></div>`;
   }).join('');
 }
 
@@ -115,23 +138,16 @@ function roll(el, to, fmt) {
   const t0 = performance.now(), f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 700)); el.textContent = fmt(k < 1 ? from + (to - from) * (1 - (1 - k) ** 4) : to); if (k < 1) el._r = requestAnimationFrame(f); };
   el._r = requestAnimationFrame(f);
 }
+const playerRow = (s, k) => `<tr data-n="${esc(s.n)}" data-go="player-${esc(s.n)}"><td><button>${face(s.n)}${esc(s.n)}</button></td>${[['games', s.games], ['wins', s.wins], ['rate', Math.round(s.rate * 100) + '%'], ['avg', s.avg.toFixed(2)]].map(([c, v]) => `<td class="${c === k ? 'hi' : ''}">${v}</td>`).join('')}</tr>`;
 function board() {
-  const all = ranked(sortBy), rows = all.filter(s => regular(s.n)), max = Math.max(...rows.map(s => s[sortBy])) || 1;
-  const fmt = { wins: Math.round, titles: Math.round, rate: v => Math.round(v * 100) + '%', avg: v => v.toFixed(2) }[sortBy], box = $('board');
-  [...box.children].forEach(c => { if (!rows.some(s => s.n === c.dataset.n)) c.remove(); });
-  flip(box, () => rows.forEach(s => {
-    let li = [...box.children].find(c => c.dataset.n === s.n);
-    if (!li) { li = document.createElement('li'); li.dataset.n = s.n; li.innerHTML = `<button data-go="player-${esc(s.n)}">${face(s.n)}<span class="nm">${esc(s.n)}</span><span class="val"></span><span class="track"><i style="width:0;background:${db.color(s.n)}"></i></span><span class="sub"></span></button>`; }
-    box.append(li); roll(li.querySelector('.val'), s[sortBy], fmt);
-    requestAnimationFrame(() => li.querySelector('.track i').style.width = Math.max(1.5, s[sortBy] / max * 100) + '%');
-    const facts = { wins: `${plural(s.games, 'game')}, ${Math.round(s.rate * 100)}% won`, rate: `${plural(s.wins, 'win')} in ${plural(s.games, 'game')}`, avg: `${num(s.pts)} points in ${plural(s.games, 'game')}`, titles: `Averages ${s.avg.toFixed(2)} overall` }[sortBy];
-    const last = s.last.slice(-10), won = last.filter(Boolean).length;
-    li.querySelector('.sub').innerHTML = `<span>${facts}</span><span class="form" role="img" aria-label="${won} wins in the last ${last.length} games">${last.map(w => `<i class="${w ? 'w' : ''}"></i>`).join('')}</span>`;
-  }));
-  const drops = ranked('games').filter(s => !regular(s.n)); $('droph').hidden = !drops.length;
-  $('drops').innerHTML = drops.map(s => `<button data-go="player-${esc(s.n)}"><i style="background:${db.color(s.n)}"></i>${esc(s.n)}, ${s.wins ? `${plural(s.wins, 'win')} in ` : ''}${plural(s.games, 'game')}</button>`).join('');
+  const all = ranked(sortBy), box = $('board'), rows = all.filter(s => regular(s.n)), drops = ranked('games').filter(s => !regular(s.n));
+  for (const b of $('ptable').querySelectorAll('th button')) { const on = b.dataset.k === sortBy; on ? b.parentNode.setAttribute('aria-sort', 'descending') : b.parentNode.removeAttribute('aria-sort'); }
+  if (box.children.length === rows.length && rows.every(s => box.querySelector(`[data-n="${CSS.escape(s.n)}"]`))) flip(box, () => rows.forEach(s => {
+    const tr = box.querySelector(`[data-n="${CSS.escape(s.n)}"]`); box.append(tr); [...tr.children].forEach((c, i) => i && c.classList.toggle('hi', ['games', 'wins', 'rate', 'avg'][i - 1] === sortBy));
+  })); else box.innerHTML = rows.map(s => playerRow(s, sortBy)).join('');
+  $('droph').hidden = $('dropp').hidden = $('dtable').hidden = !drops.length; $('drops').innerHTML = drops.map(s => playerRow(s)).join('');
 }
-$('sort').onclick = e => { const b = e.target.closest('button'); if (!b) return; sortBy = b.dataset.k; for (const x of $('sort').children) x.setAttribute('aria-pressed', x === b); board(); };
+$('ptable').tHead.onclick = e => { const b = e.target.closest('button'); if (b) { sortBy = b.dataset.k; board(); } };
 
 /* One player */
 const cols = (a, max, h = 130) => `<div class="cols">${a.map((c, i) => `<span class="${c.faint ? 'faint' : ''}">${c.v ? c.t : ''}<i style="--i:${i};height:${c.v ? Math.max(4, c.v / max * h) : 0}px;${c.v ? '' : 'border-width:0 0 2px'}"></i>${c.l}</span>`).join('')}</div>`;
@@ -159,12 +175,11 @@ function playerPage(n) {
     <p>${s.titles ? `${plural(s.titles, 'league title')}. ` : ''}${best ? `Best league was ${best.no}, averaging ${best.a.toFixed(2)}.` : `Dropped in for ${plural(s.games, 'game')}.`}</p></div></header>
     <div class="body"><div class="in">
     <div class="four"><div><b>${s.wins}</b>${s.wins === 1 ? 'win' : 'wins'}</div><div><b>${s.avg.toFixed(2)}</b>average points</div><div><b>${Math.round(s.rate * 100)}%</b>of games won</div><div><b>${s.games}</b>${s.games === 1 ? 'game' : 'games'}</div></div>
-    <h3>Average by league</h3>${cols(by, 13)}${by.some(b => b.faint) ? '<p class="note">Striped leagues had too few games to count.</p>' : ''}
-    <h3>Where they finish</h3>${cols(Array.from({ length: pl }, (_, i) => ({ v: place[i + 1] || 0, t: place[i + 1], l: ordinal(i + 1) })), Math.max(...Object.values(place)))}
-    <h3>Final scores</h3>${cols(hist.slice(lo, hi + 1).map((v, i) => ({ v, t: v, l: lo + i })), Math.max(...hist))}
+    <h3>Average points in each league</h3><p class="lede">Leagues 1 to ${L.length}. Taller is better.</p>${cols(by, 13)}${by.some(b => b.faint) ? '<p class="note">Striped means they played too few rounds to be in the running.</p>' : ''}
+    <h3>How often they come 1st, 2nd, 3rd</h3><p class="lede">Number of games.</p>${cols(Array.from({ length: pl }, (_, i) => ({ v: place[i + 1] || 0, t: place[i + 1], l: ordinal(i + 1) })), Math.max(...Object.values(place)))}
+    <h3>Points they finish on</h3><p class="lede">Number of games ending on each score.</p>${cols(hist.slice(lo, hi + 1).map((v, i) => ({ v, t: v, l: lo + i })), Math.max(...hist))}
     <h3>Streaks</h3><p class="lede">Longest winning run: ${plural(road, 'game')}. Longest wait for a win: ${plural(wait, 'game')}. ${hist[11] ? `One point short of 12: ${plural(hist[11], 'time')}.` : ''}</p>
-    <h3>Against everyone</h3><div class="rows">${rivals.map((r, i) => `<button data-go="player-${esc(r.o)}"><span class="who1">${piece(r.o)}${esc(r.o)}</span><span class="split" aria-hidden="true"><span style="flex:${r.a || .001};background:${db.color(n)}"></span><span style="flex:${r.b || .001};background:${db.color(r.o)}"></span></span><span class="n">${r.a} to ${r.b}</span></button>`).join('')}</div>
-    <p class="note">Games where ${esc(n)} finished ahead, then games where they did. Ties are left out.</p>
+    <h3>Against each player</h3><p class="lede">Games where ${esc(n)} finished ahead, then games where they did.</p><div class="rows">${rivals.map((r, i) => `<button data-go="player-${esc(r.o)}"><span class="who1">${face(r.o)}${esc(r.o)}</span><span class="split" aria-hidden="true"><span style="flex:${r.a || .001};background:${db.color(n)}"></span><span style="flex:${r.b || .001};background:${db.color(r.o)}"></span></span><span class="n">${r.a} to ${r.b}</span></button>`).join('')}</div>
     <h3>Latest games</h3><ol class="ledger">${gameRows(mine.slice(-10).reverse())}</ol>
     </div></div>`);
 }
@@ -181,10 +196,10 @@ function leaguePage(no) {
     <p>${esc(list(l.top))} ${l.done ? 'won it' : l.top.length > 1 ? 'are in front' : 'is in front'}, averaging ${w.avg.toFixed(2)} points. ${l.done ? `Games ${l.games[0].no} to ${l.games.at(-1).no}.` : `Round ${l.games.length} of ${ROUNDS}.`}</p></div></header>
     <div class="body"><div class="in">
     <button class="mid" id="see">See this league's board</button>
-    <h3>Table</h3><div class="scroll"><table><thead><tr><th>Player</th><th>Average</th><th>Wins</th><th>Games</th><th>Best</th></tr></thead><tbody>${l.table.map(s =>
-      `<tr class="${s.in ? '' : 'few'}"><td><button data-go="player-${esc(s.n)}">${piece(s.n)}${esc(s.n)}</button></td><td><b>${s.avg.toFixed(2)}</b></td><td>${s.wins}</td><td>${s.games}</td><td>${num(s.best)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>League table</h3><div class="scroll"><table><thead><tr><th>Player</th><th>Average</th><th>Wins</th><th>Games</th><th>Best</th></tr></thead><tbody>${l.table.map(s =>
+      `<tr class="${s.in ? '' : 'few'}"><td><button data-go="player-${esc(s.n)}">${face(s.n)}${esc(s.n)}</button></td><td><b>${s.avg.toFixed(2)}</b></td><td>${s.wins}</td><td>${s.games}</td><td>${num(s.best)}</td></tr>`).join('')}</tbody></table></div>
     ${on.length < l.table.length ? `<p class="note">${esc(list(l.table.filter(s => !s.in).map(s => s.n)))} played fewer than half the rounds, so can't win it.</p>` : ''}
-    ${l.games.length > 6 ? `<h3>How the averages moved</h3><svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running average points for each player across the league">${Array.from({ length: hi - lo + 1 }, (_, i) => `<path d="M26 ${Y(lo + i)}H${W - 64}" stroke="#14323d24"/><text class="ax" x="18" y="${Y(lo + i) + 5}" text-anchor="end">${lo + i}</text>`).join('')}
+    ${l.games.length > 6 ? `<h3>How the averages changed</h3><p class="lede">Each player's average after every round.</p><svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running average points for each player across the league">${Array.from({ length: hi - lo + 1 }, (_, i) => `<path d="M26 ${Y(lo + i)}H${W - 64}" stroke="#14323d24"/><text class="ax" x="18" y="${Y(lo + i) + 5}" text-anchor="end">${lo + i}</text>`).join('')}
       ${run.map(r => { const d = r.y.map((v, i) => i < from || v == null ? '' : `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).filter(Boolean).join('L'); return `<path d="M${d}" fill="none" stroke="#14323d" stroke-width="5" stroke-linejoin="round"/><path d="M${d}" fill="none" stroke="${db.color(r.n)}" stroke-width="3" stroke-linejoin="round"/>`; }).join('')}
       ${tags.map(t => `<text x="${W - 58}" y="${t.y + 5}">${esc(t.n)}</text>`).join('')}<text class="ax" x="${X(from)}" y="${H - 4}">Round ${from + 1}</text><text class="ax" x="${W - 64}" y="${H - 4}" text-anchor="end">Round ${l.games.length}</text></svg>` : ''}
     <h3>Highest score</h3><p class="lede">${num(high)} points, ${hs.length > 3 ? `reached ${hs.length} times` : 'by ' + esc(list(hs.map(g => `${g.winners[0]} in game ${g.no}`)))}.</p>
@@ -194,11 +209,10 @@ function leaguePage(no) {
 }
 
 /* Race */
-let cum = {}, pos = 0, off = new Set(), raf = 0;
+let cum = {}, pos = 0, raf = 0;
 const cv = $('chart'), cx = cv.getContext('2d');
 function raceData() {
   cum = {}; for (const n in S) { let c = 0; cum[n] = G.map(g => c += g.winners.includes(n)); }
-  $('runners').innerHTML = ranked('wins').slice(0, 5).map(({ n }) => `<button data-n="${esc(n)}" aria-pressed="${!off.has(n)}"><i style="background:${db.color(n)}"></i><span></span></button>`).join('');
   cv.setAttribute('aria-valuemax', G.length); pos = G.length - 1;
 }
 function draw() {
@@ -207,28 +221,27 @@ function draw() {
   cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, W, H);
   const N = Math.max(1, G.length - 1), i = Math.round(pos), who = ranked('wins').map(s => s.n), top = who.slice(0, 5);
   const max = Math.max(...who.map(n => cum[n].at(-1))), A = 30, R = 68, B = 28, T = 14, x = k => A + k / N * (W - A - R), y = v => H - B - v / max * (H - B - T);
-  cx.font = '500 14px "Alegreya Sans"'; cx.textBaseline = 'middle'; cx.lineWidth = 1;
+  cx.font = '400 13px Rubik'; cx.textBaseline = 'middle'; cx.lineWidth = 1;
   for (let v = 0; v <= max; v += 25) { cx.strokeStyle = '#ffffff24'; cx.beginPath(); cx.moveTo(A, y(v)); cx.lineTo(W - R, y(v)); cx.stroke(); cx.fillStyle = '#ffffffc8'; cx.textAlign = 'right'; cx.fillText(v, A - 6, y(v)); }
   cx.textAlign = 'center'; const every = W < 500 ? 100 : 50;
   for (let g = every; g < G.at(-1).no; g += every) cx.fillText(g, x(G.findIndex(q => q.no >= g)), H - 10);
   const path = (n, a, b) => { cx.beginPath(); for (let k = a; k <= b; k++) k === a ? cx.moveTo(x(k), y(cum[n][k])) : cx.lineTo(x(k), y(cum[n][k])); cx.stroke(); };
   cx.lineJoin = cx.lineCap = 'round';
   [...who].reverse().forEach(n => {
-    const dim = !top.includes(n) || off.has(n); cx.strokeStyle = db.color(n);
+    const dim = !top.includes(n); cx.strokeStyle = db.color(n);
     cx.globalAlpha = .3; cx.lineWidth = dim ? 1.5 : 2; if (i < N) path(n, i, G.length - 1);
     cx.globalAlpha = dim ? .35 : 1; cx.lineWidth = dim ? 1.5 : 3.5; path(n, 0, i);
   });
   cx.globalAlpha = 1; cx.strokeStyle = '#ffffff90'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x(i), T); cx.lineTo(x(i), H - B); cx.stroke();
-  const tags = top.filter(n => !off.has(n)).map(n => ({ n, y: y(cum[n][i]) })).sort((a, b) => a.y - b.y), ty = tags.map(t => t.y);
+  const tags = top.map(n => ({ n, y: y(cum[n][i]) })).sort((a, b) => a.y - b.y), ty = tags.map(t => t.y);
   for (let k = 1; k < ty.length; k++) ty[k] = Math.max(ty[k], ty[k - 1] + 18);
   for (let k = ty.length - 1, lim = H - B - 6; k >= 0; k--) { ty[k] = Math.min(ty[k], lim); lim = ty[k] - 18; }
   tags.forEach((t, k) => {
     cx.fillStyle = db.color(t.n); cx.strokeStyle = '#0b4560'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x(i), t.y, 6, 0, 7); cx.fill(); cx.stroke();
-    cx.textAlign = 'left'; cx.font = '700 16px "Alegreya Sans"'; cx.lineWidth = 4; cx.strokeText(t.n, x(i) + 11, ty[k]); cx.fillStyle = '#fff'; cx.fillText(t.n, x(i) + 11, ty[k]);
+    cx.textAlign = 'left'; cx.font = '500 14px Rubik'; cx.lineWidth = 4; cx.strokeText(t.n, x(i) + 11, ty[k]); cx.fillStyle = '#fff'; cx.fillText(t.n, x(i) + 11, ty[k]);
   });
-  const lead = Math.max(...who.map(n => cum[n][i])), ls = who.filter(n => cum[n][i] === lead), txt = `After game ${G[i].no}, ${ls.length > 1 ? list(ls) + ' are level on' : ls[0] + ' leads with'} ${plural(lead, 'win')}.`;
+  const lead = Math.max(...who.map(n => cum[n][i])), ls = who.filter(n => cum[n][i] === lead), txt = `After game ${G[i].no}: ${top.map(n => [n, cum[n][i]]).sort((a, b) => b[1] - a[1]).map(([n, w]) => `${n} ${w}`).join(', ')}.`;
   if ($('when').textContent !== txt) { $('when').textContent = txt; cv.setAttribute('aria-valuenow', i + 1); cv.setAttribute('aria-valuetext', txt); }
-  for (const b of $('runners').children) b.lastChild.textContent = `${b.dataset.n} ${cum[b.dataset.n][i]}`;
 }
 const lim = v => Math.min(G.length - 1, Math.max(0, v));
 const scrub = e => { const b = cv.getBoundingClientRect(); stop(); pos = lim((e.clientX - b.left - 30) / (b.width - 98) * (G.length - 1)); draw(); };
@@ -244,7 +257,6 @@ $('play').onclick = () => {
   const f = t => { p ||= t; pos = lim((t - p) / 9000 * (G.length - 1)); draw(); if (pos < G.length - 1) raf = requestAnimationFrame(f); else stop(); };
   raf = requestAnimationFrame(f);
 };
-$('runners').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.n; off.has(n) ? off.delete(n) : off.add(n); b.setAttribute('aria-pressed', !off.has(n)); draw(); };
 const ro = new ResizeObserver(() => G.length && draw()); ro.observe(cv);
 
 /* Head to head */
@@ -255,6 +267,7 @@ function duel() {
   mk($('pa'), A, B); mk($('pb'), B, A);
   let a = 0, b = 0, t = 0; G.forEach(({ scores: s }) => { if (A in s && B in s) s[A] > s[B] ? a++ : s[A] < s[B] ? b++ : t++; });
   roll($('sa'), a, Math.round); roll($('sb'), b, Math.round);
+  $('na').textContent = `${A} ahead`; $('nb').textContent = `${B} ahead`;
   $('ta').style.cssText = `background:${db.color(A)};flex:${a || .001} 0 0`; $('tb').style.cssText = `background:${db.color(B)};flex:${b || .001} 0 0`;
   const all = a + b + t;
   $('dueltext').textContent = !all ? `${A} and ${B} have never sat at the same table.` : (a === b ? 'Dead even. ' : `${a > b ? A : B} finishes ahead of ${a > b ? B : A} more often. `) + `They've shared ${plural(all, 'game')}` + (t ? ` and tied ${t}.` : '.');
@@ -421,17 +434,17 @@ function render() {
   const sig = JSON.stringify(G.map(g => [g.scores, g.waiting]));
   if (sig !== seen) {
     seen = sig; const f = fresh; fresh = null; $('board').textContent = '';
-    hero(f); leagues(); raceData(); draw(); board(); duel(); records(); ledger();
+    hero(f); overview(); leagues(); raceData(); draw(); board(); duel(); records(); ledger();
     if ($('detail').classList.contains('open')) route();
   }
   status1(); if (!champ.hidden) fillChamp();
 }
 db.onChange(render);
-Promise.race([Promise.all(['700 40px Grenze', '700 16px "Alegreya Sans"', '500 16px "Alegreya Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
+Promise.race([Promise.all(['700 40px Rubik', '500 16px Rubik', '400 16px Rubik'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
   try { island = makeIsland($('sea'), { calm }); } catch { $('sea').hidden = true; } // no WebGL: everything else still works
   window.island = island; render(); route(); db.flush(); db.refresh();
   setTimeout(() => { if (!step && location.hash.length < 2) crownUp(); }, calm ? 200 : 2300);
 });
 addEventListener('resize', () => step && cover());
-setInterval(() => { if (!document.hidden) db.flush().then(() => db.refresh()); }, 45000);
+setInterval(() => { if (!document.hidden) db.flush().then(() => db.refresh()); }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { db.flush(); db.refresh(); } });

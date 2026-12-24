@@ -4,6 +4,7 @@ The scoreboard for Cajones. We play first to 12 on the extended board. It reads 
 
 - **The board** is the current league. Each player's settlements and cities add up to their average points in it (settlement 1, city 2, rounded). Every league gets its own island. Tap a hex to see its number "rolled".
 - **A league** is 50 rounds. The highest average points wins, with at least half the rounds played.
+- **Statistics** opens on who's best, for all games together or any one league. It works everything out again each time a game is added.
 - **Drop-ins** are players with fewer than 20 games. New players can be added while logging a game.
 
 ## Put it online

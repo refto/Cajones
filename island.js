@@ -85,12 +85,12 @@ export function makeIsland(canvas, { calm }) {
   const faces = {}, face = n => faces[n] ||= tex(x => {
     x.fillStyle = '#fff4d6'; x.fillRect(0, 0, 192, 192); const hot = n === 6 || n === 8;
     x.strokeStyle = '#c9b07c'; x.lineWidth = 5; x.beginPath(); x.arc(96, 96, 86, 0, 7); x.stroke();
-    x.fillStyle = hot ? '#cf2417' : INK; x.font = `700 ${hot ? 118 : 104}px Grenze, serif`; x.fillText(n, 96, 86);
+    x.fillStyle = hot ? '#cf2417' : INK; x.font = `700 ${hot ? 100 : 88}px Rubik, sans-serif`; x.fillText(n, 96, 88);
     const k = 6 - Math.abs(7 - n); for (let i = 0; i < k; i++) { x.beginPath(); x.arc(96 + (i - (k - 1) / 2) * 17, 150, 6.5, 0, 7); x.fill(); }
   });
   const signs = {}, sign = k => signs[k] ||= tex(x => {
     x.fillStyle = k === '3:1' ? '#fffaf0' : LAND[k]; x.fillRect(0, 0, 192, 192); x.strokeStyle = INK; x.lineWidth = 9; x.beginPath(); x.arc(96, 96, 84, 0, 7); x.stroke();
-    x.fillStyle = ['forest', 'hill'].includes(k) ? '#fff' : INK; x.font = '700 84px Grenze, serif'; x.fillText(k === '3:1' ? '3:1' : '2:1', 96, 102);
+    x.fillStyle = ['forest', 'hill'].includes(k) ? '#fff' : INK; x.font = '700 70px Rubik, sans-serif'; x.fillText(k === '3:1' ? '3:1' : '2:1', 96, 102);
   });
   const discG = new T.CylinderGeometry(.285, .285, .05, 28), rim = lam('#e9d6a4');
   const disc = map => { const m = new T.Mesh(discG, [rim, new T.MeshLambertMaterial({ map }), rim]); m.castShadow = true; return m; };

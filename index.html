@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Refty, Nabee, Izu, Umar, Asim and Hud standing behind the Cajones board">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 1l13 7.500v15L16 31 3 23.500v-15z' fill='%23f3bd33' stroke='%2314323d' stroke-width='2'/><path d='M9 23V14l7-6 7 6v9z' fill='%23e5342a' stroke='%2314323d' stroke-width='2'/></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="sea" aria-label="The extended board. Each player's settlements and cities add up to their average points in this league."></canvas>
@@ -41,44 +41,58 @@
 </header>
 
 <main id="stats" class="page" aria-label="Statistics" inert>
-  <nav class="bar"><button class="mid" data-go="">Board</button><div class="jump"><a href="#leagues">Leagues</a><a href="#players">Players</a><a href="#race">Race</a><a href="#duel">Head to head</a><a href="#records">Records</a><a href="#games">Games</a></div></nav>
-  <section class="wheat" id="leagues"><div class="in">
-    <h2>Leagues</h2>
-    <p class="lede" id="titles"></p>
-    <ol id="lglist"></ol>
-    <p class="note">A league is 50 rounds. The highest average points wins it, and you need to have played at least half the rounds.</p>
-  </div></section>
-  <section class="ore" id="players"><div class="in">
-    <h2>Players</h2>
-    <div class="seg" id="sort" role="group" aria-label="Rank by">
-      <button data-k="wins" aria-pressed="true">Wins</button><button data-k="avg" aria-pressed="false">Average points</button><button data-k="rate" aria-pressed="false">Win rate</button><button data-k="titles" aria-pressed="false">League titles</button>
-    </div>
-    <ol id="board"></ol>
-    <p class="note">Dots are the last ten games, newest on the right. A filled dot is a win. Tap anyone for their own page.</p>
-    <h3 id="droph">Drop-ins</h3>
-    <div class="chips" id="drops"></div>
-  </div></section>
-  <section class="deep" id="race"><div class="in">
-    <h2>The race</h2>
-    <p id="when"></p>
-    <canvas id="chart" tabindex="0" role="slider" aria-label="Wins over time. Use left and right arrows to move through the games." aria-valuemin="1"></canvas>
-    <div class="runners" id="runners"></div>
+  <nav class="bar"><button class="mid" data-go="">Board</button><div class="jump" id="tabs"><a href="#stats">Who's best</a><a href="#players">Players</a><a href="#leagues">Leagues</a><a href="#duel">Head to head</a><a href="#records">Records</a><a href="#games">Games</a></div></nav>
+
+  <section id="overview"><div class="in">
+    <div class="scope" id="scope" role="group" aria-label="Show stats for"></div>
+    <h2 id="nowh" aria-live="polite"></h2>
+    <p class="lede" id="nowp"></p>
+    <ol class="rank" id="now"></ol>
+    <p class="note" id="nown"></p>
+    <button class="mid" id="nowmore">See every round</button>
+    <div id="alltime">
+    <h3>Wins over time</h3>
+    <p class="lede" id="when"></p>
+    <div class="chartbox"><canvas id="chart" tabindex="0" role="slider" aria-label="Total wins over time. Use left and right arrows to move through the games." aria-valuemin="1"></canvas></div>
+    <p class="note">Each line climbs by one every time that player wins. Slide along it to go back in time.</p>
     <button class="mid" id="play">Replay from game 1</button>
+    </div>
   </div></section>
-  <section class="hill" id="duel"><div class="in">
+
+  <section id="players"><div class="in">
+    <h2>Players</h2>
+    <p class="lede">Every game since the start. Average means points per game. Tap a player for their own page, or a heading to sort.</p>
+    <table class="tbl" id="ptable"><thead><tr><th>Player</th><th><button data-k="games">Played</button></th><th><button data-k="wins">Won</button></th><th><button data-k="rate">Win&nbsp;%</button></th><th><button data-k="avg">Average</button></th></tr></thead><tbody id="board"></tbody></table>
+    <h3 id="droph">Drop-ins</h3>
+    <p class="lede" id="dropp">Anyone who has played fewer than 20 games.</p>
+    <table class="tbl" id="dtable"><thead><tr><th>Player</th><th>Played</th><th>Won</th><th>Win&nbsp;%</th><th>Average</th></tr></thead><tbody id="drops"></tbody></table>
+  </div></section>
+
+  <section id="leagues"><div class="in">
+    <h2>Leagues</h2>
+    <p class="lede">Every 50 rounds is a league. Whoever averages the most points wins it, as long as they played at least 25 of the 50.</p>
+    <p class="titles" id="titles"></p>
+    <div id="lglist"></div>
+  </div></section>
+
+  <section id="duel"><div class="in">
     <h2>Head to head</h2>
+    <p class="lede">Pick two players to see who finishes with more points when they're both at the table.</p>
     <div class="picks"><div id="pa" role="group" aria-label="First player"></div><div id="pb" role="group" aria-label="Second player"></div></div>
-    <div class="score"><b id="sa"></b><b id="sb"></b></div>
+    <div class="score"><div><b id="sa"></b><span id="na"></span></div><div><b id="sb"></b><span id="nb"></span></div></div>
     <div class="tug" aria-hidden="true"><i id="ta"></i><i id="tb"></i></div>
-    <p id="dueltext"></p>
+    <p class="lede" id="dueltext"></p>
   </div></section>
-  <section class="wool" id="records"><div class="in"><h2>Records</h2><dl id="recs"></dl></div></section>
-  <section class="forest" id="games"><div class="in">
+
+  <section id="records"><div class="in"><h2>Records</h2><dl id="recs"></dl></div></section>
+
+  <section id="games"><div class="in">
     <h2>Every game</h2>
+    <p class="lede">Newest first. The winner is in bold.</p>
     <ol class="ledger" id="ledger"></ol>
     <button class="mid" id="more">Show 40 more</button>
-    <p class="legal">Cajones is an unofficial scoreboard we made for our own games. Based upon CATAN, a creation and design of Klaus Teuber and property of CATAN GmbH. Not made, endorsed or approved by CATAN GmbH or CATAN Studio.</p>
   </div></section>
+  <p class="legal">Cajones is an unofficial scoreboard we made for our own games. Based upon CATAN, a creation and design of Klaus Teuber and property of CATAN GmbH. Not made, endorsed or approved by CATAN GmbH or CATAN Studio.</p>
 </main>
 
 <article id="detail" class="page" inert></article>
@@ -97,6 +111,6 @@
   <button class="link" id="cx">See the board</button>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
