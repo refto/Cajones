@@ -24,7 +24,7 @@ function fromSnapshot() {
   };
 }
 
-let base = store.get('catan.sheet', null) || fromSnapshot();
+let base = store.get('cajones.sheet', null) || fromSnapshot();
 let pending = store.get('catan.pending', []); // not in the sheet yet
 let sent = [];                                // written, waiting to show up when we read the sheet
 let live = false;
@@ -50,6 +50,12 @@ export function games() {
   }).filter(g => g.winners.length);
 }
 
+// Players run from column B to the divider: a blank or "Column 1" heading, or a name showing up again in the totals.
+export function playersEnd(cols) {
+  const i = cols.findIndex((c, i) => i > 0 && (!c || /^column \d+$/i.test(c) || cols.indexOf(c) < i));
+  return i < 0 ? cols.length : i;
+}
+
 // Reads the sheet with a script tag, so it works from any host with no key.
 let n = 0;
 export function refresh() {
@@ -60,14 +66,14 @@ export function refresh() {
     window[cb] = r => {
       try {
         const cols = r.table.cols.map(c => (c.label || '').trim());
-        const at = cols.map((c, i) => [c, i]).slice(1, cols.indexOf('', 1) < 0 ? undefined : cols.indexOf('', 1));
+        const at = cols.map((c, i) => [c, i]).slice(1, playersEnd(cols));
         const rows = r.table.rows.map(row => Object.fromEntries(at
           .map(([c, i]) => [c, row.c[i]?.v]).filter(([, v]) => typeof v === 'number')));
         while (rows.length && !Object.keys(rows.at(-1)).length) rows.pop();
         if (!rows.length || !at.length) return end(false);
         base = { names: at.map(a => a[0]), rows, at: Date.now() };
         sent = sent.filter(g => rows.length < g.row - 1);
-        store.set('catan.sheet', base);
+        store.set('cajones.sheet', base);
         live = true;
         end(true);
       } catch { end(false); }

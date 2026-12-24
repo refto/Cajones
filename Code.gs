@@ -3,7 +3,7 @@
 // Deploy > New deployment > Web app, run as "Me", access "Anyone".
 
 const TAB = 'Sheet1';
-const FIRST = 2; // column B, the first player. Players run to the first empty heading.
+const FIRST = 2; // column B, the first player. Players run to the divider before the totals.
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -77,7 +77,9 @@ function undo(id) {
 
 function players(sheet) {
   const row = sheet.getRange(1, FIRST, 1, Math.max(1, sheet.getLastColumn() - 1)).getValues()[0].map(v => String(v).trim());
-  return row.slice(0, row.indexOf('') < 0 ? row.length : row.indexOf(''));
+  // They end at the divider: a blank or "Column 1" heading, or a name showing up again in the totals.
+  const end = row.findIndex((v, i) => !v || /^column \d+$/i.test(v) || row.indexOf(v) < i);
+  return end < 0 ? row : row.slice(0, end);
 }
 
 function reply(o) {
